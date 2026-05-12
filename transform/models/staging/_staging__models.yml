@@ -1,0 +1,163 @@
+version: 2
+
+models:
+
+  # ---------------------------------------------------------------------------
+  # stg_stores
+  # ---------------------------------------------------------------------------
+  - name: stg_stores
+    description: >
+      Cleaned and typed representation of the stores source. One row per store.
+      Use this model for all current store attributes. For historical attribute
+      values (e.g. what was a store's typology in January 2023) use the
+      snp_stores snapshot instead.
+
+    columns:
+      - name: store_id
+        description: Primary key — unique identifier for a store.
+        tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        description: The customer who owns this store. One customer can own multiple stores.
+        tests:
+          - not_null
+
+      - name: store_name
+        description: Display name of the store.
+        tests:
+          - not_null
+
+      - name: store_address
+        description: Street address of the store.
+
+      - name: store_city
+        description: City where the store is located.
+        tests:
+          - not_null
+
+      - name: store_country
+        description: Country where the store is located.
+        tests:
+          - not_null
+
+      - name: store_typology
+        description: Business category of the store.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Beauty', 'Florist', 'FoodTruck', 'Hotel', 'Other', 'Press', 'Restaurant', 'Service']
+
+      - name: store_created_at
+        description: Timestamp when the store was registered in the system.
+        tests:
+          - not_null
+
+
+  # ---------------------------------------------------------------------------
+  # stg_devices
+  # ---------------------------------------------------------------------------
+  - name: stg_devices
+    description: >
+      Cleaned and typed representation of the devices source. One row per
+      device. Each device belongs to exactly one store at any point in time.
+      For the history of which store a device was assigned to, use snp_devices.
+
+    columns:
+      - name: device_id
+        description: Primary key — unique identifier for a device.
+        tests:
+          - unique
+          - not_null
+
+      - name: device_type
+        description: Hardware type of the device. Integer between 1 and 5.
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+
+      - name: store_id
+        description: Foreign key to stg_stores. The store this device currently belongs to.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_stores')
+              field: store_id
+
+
+  # ---------------------------------------------------------------------------
+  # stg_transactions
+  # ---------------------------------------------------------------------------
+  - name: stg_transactions
+    description: >
+      Cleaned and typed representation of the transactions source. One row per
+      payment attempt. Includes all statuses (accepted, refused, cancelled).
+      Filtering to accepted-only is intentionally deferred to mart models so
+      each mart can apply its own business logic explicitly.
+
+      PII note: card_number and cvv are excluded at this layer and do not
+      appear anywhere downstream.
+
+    columns:
+      - name: transaction_id
+        description: Primary key — unique identifier for a transaction.
+        tests:
+          - unique
+          - not_null
+
+      - name: device_id
+        description: Foreign key to stg_devices. The device used for this payment.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_devices')
+              field: device_id
+
+      - name: product_name
+        description: Display name of the product purchased.
+        tests:
+          - not_null
+
+      - name: product_sku
+        description: >
+          Unique identifier for a product. Use this as the product key, not product_name.
+          Stored as VARCHAR because the source contains a mix of numeric-looking values
+          and prefixed strings (e.g. 'v3770009015028').
+        tests:
+          - not_null
+
+      - name: category_name
+        description: Product category.
+        tests:
+          - not_null
+
+      - name: amount
+        description: Transaction amount in euros.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              strictly: true
+
+      - name: status
+        description: Outcome of the payment attempt.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['accepted', 'refused', 'cancelled']
+
+      - name: transacted_at
+        description: >
+          Timestamp of when the payment actually occurred. This is the primary
+          business timestamp used in all time-based calculations.
+        tests:
+          - not_null
+
+      - name: record_created_at
+        description: >
+          Timestamp of when the record was written to the system. Used for
+          auditing and pipeline monitoring only — not for business analysis.
+        tests:
+          - not_null

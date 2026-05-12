@@ -1,0 +1,212 @@
+version: 2
+
+models:
+
+  # ---------------------------------------------------------------------------
+  # Q1 — Top 10 stores by transacted amount
+  # ---------------------------------------------------------------------------
+  - name: mart_top_10_stores_by_amount
+    description: >
+      The top 10 stores ranked by total accepted transaction amount.
+      Only accepted transactions are included. Refused and cancelled payments
+      are excluded as they represent no real transfer of money.
+
+    columns:
+      - name: store_id
+        description: Unique identifier for the store.
+        tests:
+          - not_null
+          - unique
+
+      - name: store_name
+        description: Display name of the store.
+        tests:
+          - not_null
+
+      - name: store_country
+        description: Country where the store operates.
+        tests:
+          - not_null
+
+      - name: store_typology
+        description: Business category of the store.
+        tests:
+          - not_null
+
+      - name: total_transactions
+        description: Count of accepted transactions for this store.
+        tests:
+          - not_null
+
+      - name: total_transacted_amount
+        description: Sum of all accepted transaction amounts in euros.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+      - name: amount_rank
+        description: Rank of this store by total_transacted_amount (1 = highest).
+        tests:
+          - not_null
+
+  # ---------------------------------------------------------------------------
+  # Q2 — Top 10 products sold
+  # ---------------------------------------------------------------------------
+  - name: mart_top_10_products_sold
+    description: >
+      The top 10 products by number of accepted transactions.
+      product_sku is the canonical product key. total_revenue is included
+      alongside transaction count for value-vs-volume analysis.
+
+    columns:
+      - name: product_sku
+        description: Unique identifier for the product.
+        tests:
+          - not_null
+          - unique
+
+      - name: product_name
+        description: Display name of the product.
+        tests:
+          - not_null
+
+      - name: category_name
+        description: Category this product belongs to.
+        tests:
+          - not_null
+
+      - name: total_transactions
+        description: Count of accepted transactions for this product.
+        tests:
+          - not_null
+
+      - name: total_revenue
+        description: Sum of accepted transaction amounts for this product in euros.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+      - name: sales_rank
+        description: Rank of this product by total_transactions (1 = most sold).
+        tests:
+          - not_null
+
+  # ---------------------------------------------------------------------------
+  # Q3 — Average transacted amount per store typology and country
+  # ---------------------------------------------------------------------------
+  - name: mart_avg_amount_by_typology_country
+    description: >
+      Average accepted transaction amount grouped by store typology and country.
+      store_count and total_transactions provide statistical context so readers
+      can assess how meaningful each average is.
+
+    columns:
+      - name: store_typology
+        description: Business category of the store.
+        tests:
+          - not_null
+
+      - name: store_country
+        description: Country where the store operates.
+        tests:
+          - not_null
+
+      - name: store_count
+        description: Number of distinct stores contributing to this row.
+        tests:
+          - not_null
+
+      - name: total_transactions
+        description: Total accepted transactions across all stores in this group.
+        tests:
+          - not_null
+
+      - name: avg_transaction_amount
+        description: Average accepted transaction amount in euros for this typology/country combination.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  # ---------------------------------------------------------------------------
+  # Q4 — Percentage of transactions per device type
+  # ---------------------------------------------------------------------------
+  - name: mart_transaction_pct_by_device_type
+    description: >
+      Share of accepted transactions for each device type (1–5).
+      Percentages are rounded to 2 decimal places. All five device types
+      are verified to be present by the singular test assert_all_device_types_present.
+
+    columns:
+      - name: device_type
+        description: Device hardware type (integer 1–5).
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+
+      - name: transaction_count
+        description: Number of accepted transactions processed by this device type.
+        tests:
+          - not_null
+
+      - name: transaction_pct
+        description: Percentage of total accepted transactions attributed to this device type.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  # ---------------------------------------------------------------------------
+  # Q5 — Average time to first 5 transactions
+  # ---------------------------------------------------------------------------
+  - name: mart_avg_time_to_first_5_transactions
+    description: >
+      Per-store time from store_created_at to the store's 5th accepted
+      transaction, plus overall averages as window columns.
+      Stores with fewer than 5 accepted transactions are excluded.
+
+    columns:
+      - name: store_id
+        description: Unique identifier for the store.
+        tests:
+          - not_null
+          - unique
+
+      - name: store_name
+        description: Display name of the store.
+        tests:
+          - not_null
+
+      - name: store_created_at
+        description: Timestamp when the store was registered.
+        tests:
+          - not_null
+
+      - name: fifth_transacted_at
+        description: Timestamp of the store's 5th accepted transaction.
+        tests:
+          - not_null
+
+      - name: hours_to_fifth_transaction
+        description: Elapsed hours between store_created_at and fifth_transacted_at.
+        tests:
+          - not_null
+
+      - name: days_to_fifth_transaction
+        description: Elapsed days between store_created_at and fifth_transacted_at.
+        tests:
+          - not_null
+
+      - name: avg_hours_across_all_stores
+        description: Average of hours_to_fifth_transaction across all qualifying stores.
+        tests:
+          - not_null
+
+      - name: qualifying_store_count
+        description: Total number of stores included in this mart (those with at least 5 accepted transactions).
+        tests:
+          - not_null

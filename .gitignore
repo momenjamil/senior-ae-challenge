@@ -1,0 +1,33 @@
+# Generated warehouse file — run ingestion script to recreate
+warehouse.duckdb
+warehouse.duckdb.wal
+
+# dbt build artifacts
+transform/target/
+transform/dbt_packages/
+transform/logs/
+transform/.user.yml
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code instructions
+CLAUDE.md
+
+# Env vars
+.env

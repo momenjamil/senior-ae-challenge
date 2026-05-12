@@ -1,0 +1,67 @@
+version: 2
+
+models:
+
+  - name: int_transactions_enriched
+    description: >
+      Enriched transaction records. Joins transactions to devices and stores
+      so that every downstream mart has full context (store country, typology,
+      device type, etc.) without repeating the join logic.
+
+      All transaction statuses are included. Filtering to accepted-only is
+      the responsibility of each mart model, applied explicitly in its WHERE
+      clause so the intent is visible to any reader of that model.
+
+      Materialized as an incremental table keyed on transaction_id. On the
+      first run it builds in full. On subsequent runs it re-processes the last
+      N days (default 3, configurable via incremental_lookback_days variable)
+      to catch late-arriving records without re-scanning the entire history.
+
+    columns:
+      - name: transaction_id
+        description: Primary key — unique identifier for the transaction.
+        tests:
+          - unique
+          - not_null
+
+      - name: device_id
+        description: The device used for this payment.
+        tests:
+          - not_null
+
+      - name: store_id
+        description: The store where the payment was made (via the device).
+        tests:
+          - not_null
+
+      - name: amount
+        description: Transaction amount in euros.
+        tests:
+          - not_null
+
+      - name: status
+        description: Payment outcome — accepted, refused, or cancelled.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['accepted', 'refused', 'cancelled']
+
+      - name: transacted_at
+        description: Timestamp of when the payment occurred.
+        tests:
+          - not_null
+
+      - name: device_type
+        description: Hardware type of the device (1–5).
+        tests:
+          - not_null
+
+      - name: store_country
+        description: Country where the store is located.
+        tests:
+          - not_null
+
+      - name: store_typology
+        description: Business category of the store.
+        tests:
+          - not_null

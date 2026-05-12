@@ -1,0 +1,18 @@
+# Run dbt from the transform/ directory using --profiles-dir . so dbt picks
+# up this file instead of looking in ~/.dbt/profiles.yml
+#
+# Example:
+#   cd transform
+#   dbt run --profiles-dir .
+#
+# To point at a different database file (e.g. in CI), override the path:
+#   DUCKDB_PATH=/tmp/test.duckdb dbt run --profiles-dir .
+
+payments_pipeline:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../warehouse.duckdb') }}"
+      threads: 4
+      schema: main

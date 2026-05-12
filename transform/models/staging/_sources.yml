@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw tables loaded by the ingestion script directly from the xlsx source
+      files. No transformation has been applied — these are faithful copies of
+      the source data and serve as the single entry point into the pipeline.
+    schema: raw
+
+    tables:
+      - name: stores
+        description: >
+          One row per physical store. Loaded with a full refresh on every
+          ingestion run — the raw table always reflects current state.
+          History is tracked separately via the snp_stores dbt snapshot.
+
+      - name: devices
+        description: >
+          One row per payment device. Each device belongs to one store.
+          Loaded with a full refresh. History tracked via snp_devices snapshot.
+
+      - name: transactions
+        description: >
+          One row per card payment attempt. Loaded append-only — rows are
+          never deleted or overwritten. Status can be accepted, refused, or
+          cancelled. Contains PII fields (card_number, cvv) which are
+          intentionally excluded from all staging and downstream models.

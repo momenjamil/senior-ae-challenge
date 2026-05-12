@@ -1,0 +1,37 @@
+name: 'payments_pipeline'
+version: '1.0.0'
+config-version: 2
+
+profile: 'payments_pipeline'
+
+model-paths:    ["models"]
+test-paths:     ["tests"]
+snapshot-paths: ["snapshots"]
+macro-paths:    ["macros"]
+seed-paths:     ["seeds"]
+analysis-paths: ["analyses"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  payments_pipeline:
+    staging:
+      +materialized: view
+      +schema: staging
+
+    intermediate:
+      +materialized: incremental
+      +schema: intermediate
+
+    marts:
+      +materialized: table
+      +schema: marts
+
+snapshots:
+  payments_pipeline:
+    +target_schema: snapshots
+    +strategy: timestamp
+    +updated_at: _ingested_at
